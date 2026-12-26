@@ -16,6 +16,8 @@ export class AleMiniGame {
     this.finished = false;
     this.keys = new Set();
     this.mouseBias = 0;
+    this.touchSteer = 0;
+    this.touchDrinking = false;
     this.spills = [];
     this.nudgeTimer = 1.1;
     this.callout = '';
@@ -54,6 +56,14 @@ export class AleMiniGame {
     this.drinking = this.keys.has('Space') || this.keys.has('KeyW') || this.keys.has('ArrowUp');
   }
 
+  setTouchSteer(val) {
+    this.touchSteer = Math.max(-1, Math.min(1, Number(val) || 0));
+  }
+
+  setTouchDrinking(flag) {
+    this.touchDrinking = Boolean(flag);
+  }
+
   update(dt) {
     this.time += dt;
     if (this.calloutTimer > 0) {
@@ -73,27 +83,31 @@ export class AleMiniGame {
 
     if (this.finished) return;
 
-    // Player steering input (A/D, Arrows, or subtle mouse tilt)
+    // Player steering input (A/D, Arrows, touch steer, or subtle mouse tilt)
     let steer = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) steer -= 1.65;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) steer += 1.65;
-    if (steer === 0) steer = this.mouseBias * 0.95;
+    if (steer === 0) {
+      steer = this.touchSteer !== 0 ? this.touchSteer * 1.65 : this.mouseBias * 0.95;
+    }
+
+    const isDrinking = this.drinking || this.touchDrinking;
 
     // Tavern sway & drunken nudges (stronger while tipping to drink!)
     this.nudgeTimer -= dt;
     if (this.nudgeTimer <= 0) {
       this.nudgeTimer = 0.7 + Math.random() * 0.9;
-      this.angVel += (Math.random() - 0.5) * (this.drinking ? 2.0 : 1.3);
+      this.angVel += (Math.random() - 0.5) * (isDrinking ? 2.0 : 1.3);
     }
 
-    const sway = Math.sin(this.time * 2.2) * (this.drinking ? 0.55 : 0.25);
+    const sway = Math.sin(this.time * 2.2) * (isDrinking ? 0.55 : 0.25);
     this.angVel += (steer * 2.6 + sway + this.angle * 0.95) * dt;
     this.angVel *= Math.pow(0.28, dt);
     this.angle += this.angVel * dt;
     if (this.angle < -1.1) { this.angle = -1.1; this.angVel = 0; }
     if (this.angle > 1.1) { this.angle = 1.1; this.angVel = 0; }
 
-    if (this.drinking) {
+    if (isDrinking) {
       this.aleLeft = Math.max(0, this.aleLeft - 18.5 * dt);
     }
 

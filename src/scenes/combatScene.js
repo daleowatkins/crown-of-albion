@@ -40,6 +40,7 @@ export class CombatScene {
     this.ended = false;
     this.outcome = null;
     this.keys = new Set();
+    this.virtualMove = { x: 0, y: 0 };
     this.mouseScreen = { x: 320, y: 200 };
     this.telegraphs = [];
     this.projectiles = [];
@@ -467,6 +468,28 @@ export class CombatScene {
     this.keys.delete(code);
   }
 
+  setVirtualMove(x, y) {
+    this.virtualMove.x = Number(x) || 0;
+    this.virtualMove.y = Number(y) || 0;
+  }
+
+  triggerMobileLight() {
+    if (this.ended) return;
+    this.aimAtBoss();
+    this.tryAttack('light');
+  }
+
+  triggerMobileHeavy() {
+    if (this.ended) return;
+    this.aimAtBoss();
+    this.tryAttack('heavy');
+  }
+
+  triggerMobileDodge() {
+    if (this.ended) return;
+    this.tryDodge();
+  }
+
   onMouseMove(mx, my) {
     this.mouseScreen.x = mx;
     this.mouseScreen.y = my;
@@ -515,6 +538,10 @@ export class CombatScene {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dx += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) dy -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) dy += 1;
+    if (dx === 0 && dy === 0 && (this.virtualMove.x !== 0 || this.virtualMove.y !== 0)) {
+      dx = this.virtualMove.x;
+      dy = this.virtualMove.y;
+    }
     return screenDirToWorld(dx, dy);
   }
 

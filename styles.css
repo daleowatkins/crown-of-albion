@@ -30,12 +30,16 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: radial-gradient(circle at 50% 40%, #241f2a 0%, #120f17 100%);
   color: var(--parchment);
   font-family: var(--font-serif);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #app-shell {
@@ -66,6 +70,7 @@ html, body {
   height: 100%;
   image-rendering: auto;
   cursor: crosshair;
+  touch-action: none;
 }
 
 #hud-layer,
@@ -850,4 +855,397 @@ html, body {
   font-family: var(--font-mono);
   font-size: clamp(7px, 0.84vw, 10px);
   color: var(--parchment-dim);
+}
+
+/* -------------------- MOBILE & TOUCH CONTROLS -------------------- */
+.modal-scroll,
+.tavern-items {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+#mobile-controls {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mc-deck {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mc-left,
+.mc-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mc-right-combat {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.joy-base {
+  position: relative;
+  width: clamp(104px, 28vw, 134px);
+  height: clamp(104px, 28vw, 134px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(44, 34, 32, 0.86) 0%, rgba(16, 12, 13, 0.92) 100%);
+  border: 2px solid var(--oak-light);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.8),
+    0 0 0 2px rgba(10, 7, 9, 0.85),
+    0 6px 18px rgba(0, 0, 0, 0.65);
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.joy-base.is-active {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.8),
+    0 0 0 2px var(--gold-dark),
+    0 0 18px rgba(212, 166, 76, 0.25);
+}
+
+.joy-ring {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px dashed rgba(212, 166, 76, 0.3);
+  pointer-events: none;
+}
+
+.joy-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 38% 35%, #8c6a4a 0%, #443025 70%, #241915 100%);
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 240, 200, 0.45);
+  pointer-events: none;
+}
+
+.mc-skill-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(52px, 68px));
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.mc-skill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 5px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  color: var(--parchment);
+  background: linear-gradient(180deg, rgba(46, 35, 30, 0.94) 0%, rgba(22, 16, 16, 0.95) 100%);
+  border: 2px solid var(--oak-light);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+  touch-action: none;
+}
+
+.mc-skill-btn .mc-sk-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mc-skill-btn .mc-sk-sub {
+  font-size: 9px;
+  color: var(--gold);
+  margin-top: 1px;
+}
+
+.mc-skill-btn.is-active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(112, 82, 26, 0.95) 0%, rgba(56, 38, 14, 0.96) 100%);
+}
+
+.mc-skill-btn.is-dim {
+  opacity: 0.55;
+}
+
+.mc-primary-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.mc-btn {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff3da;
+  border: 2px solid var(--border-dark);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 200, 0.25),
+    0 0 0 1px var(--oak-light),
+    0 4px 12px rgba(0, 0, 0, 0.72);
+  touch-action: none;
+  pointer-events: auto;
+  transition: transform 0.06s ease, filter 0.06s ease;
+}
+
+.mc-btn.is-pressed,
+.mc-skill-btn.is-pressed {
+  transform: scale(0.94);
+  filter: brightness(1.22);
+}
+
+.mc-btn-atk {
+  width: clamp(66px, 18vw, 82px);
+  height: clamp(66px, 18vw, 82px);
+  border-radius: 50%;
+  font-size: 14px;
+  background: radial-gradient(circle at 38% 32%, #d44d45 0%, #861e20 75%, #4d1012 100%);
+  box-shadow: 0 0 0 2px var(--gold-dark), 0 5px 14px rgba(0, 0, 0, 0.78);
+}
+
+.mc-btn-hvy {
+  width: clamp(56px, 15vw, 68px);
+  height: clamp(56px, 15vw, 68px);
+  border-radius: 50%;
+  font-size: 12px;
+  color: #1f140a;
+  background: radial-gradient(circle at 38% 32%, #f8d06b 0%, #b87e1d 78%, #6d470d 100%);
+  box-shadow: 0 0 0 2px #3b2609, 0 5px 14px rgba(0, 0, 0, 0.78);
+}
+
+.mc-btn-dodge {
+  width: clamp(56px, 15vw, 68px);
+  height: clamp(56px, 15vw, 68px);
+  border-radius: 50%;
+  font-size: 10px;
+  background: radial-gradient(circle at 38% 32%, #4e7e85 0%, #274a4f 78%, #152b2e 100%);
+  box-shadow: 0 0 0 2px #101f22, 0 5px 14px rgba(0, 0, 0, 0.78);
+}
+
+.mc-interact-btn {
+  min-width: clamp(132px, 34vw, 184px);
+  min-height: 76px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #1f140a;
+  background: linear-gradient(180deg, #f3c862 0%, #ba8320 100%);
+  box-shadow: 0 0 0 2px #3a260a, 0 5px 14px rgba(0, 0, 0, 0.75);
+}
+
+.mc-interact-btn.is-idle {
+  color: var(--parchment-dim);
+  background: linear-gradient(180deg, rgba(40, 31, 29, 0.92) 0%, rgba(20, 15, 15, 0.95) 100%);
+  box-shadow: 0 0 0 1px var(--oak-light), 0 4px 10px rgba(0, 0, 0, 0.6);
+  opacity: 0.72;
+}
+
+.mc-ale-row {
+  gap: 8px;
+}
+
+.mc-ale-steer {
+  min-width: clamp(72px, 19vw, 96px);
+  min-height: 68px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: linear-gradient(180deg, #564134 0%, #2c201b 100%);
+}
+
+.mc-ale-drink {
+  min-width: clamp(104px, 28vw, 134px);
+  min-height: 82px;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1.15;
+  color: #1f140a;
+  background: radial-gradient(circle at 38% 32%, #f8d06b 0%, #be8622 76%, #6e4810 100%);
+}
+
+/* Hide redundant desktop control strips when touch deck is active */
+body.touch-mode .combat-actions-bar,
+body.touch-mode .title-controls-strip,
+body.touch-mode .tavern-hint-chip {
+  display: none !important;
+}
+
+body.touch-mode .btn {
+  min-height: 32px;
+}
+
+/* Touch Mode — Portrait Handheld Console Deck */
+@media (orientation: portrait) {
+  body.touch-mode #app-shell {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+  }
+
+  body.touch-mode #viewport-frame {
+    width: 100%;
+    max-height: 58dvh;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  body.touch-mode #mobile-controls {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, #161114 0%, #0b080b 100%);
+    border-top: 2px solid var(--oak-light);
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* Touch Mode — Landscape Translucent Floating Controls */
+@media (orientation: landscape) {
+  body.touch-mode #app-shell {
+    padding: 0;
+  }
+
+  body.touch-mode #viewport-frame {
+    width: min(100vw, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100vw * 9 / 16));
+    border-width: 2px;
+  }
+
+  body.touch-mode #mobile-controls {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+  }
+
+  body.touch-mode .mc-deck {
+    align-items: flex-end;
+  }
+
+  body.touch-mode .joy-base,
+  body.touch-mode .mc-skill-btn,
+  body.touch-mode .mc-btn {
+    opacity: 0.84;
+  }
+
+  body.touch-mode .joy-base {
+    width: 106px;
+    height: 106px;
+    background: rgba(20, 15, 16, 0.62);
+  }
+
+  body.touch-mode .mc-btn-atk {
+    width: 66px;
+    height: 66px;
+  }
+
+  body.touch-mode .mc-btn-hvy,
+  body.touch-mode .mc-btn-dodge {
+    width: 54px;
+    height: 54px;
+  }
+
+  body.touch-mode .mc-skill-row {
+    grid-template-columns: repeat(4, 52px);
+    gap: 5px;
+  }
+
+  body.touch-mode .mc-skill-btn {
+    min-height: 36px;
+    background: rgba(20, 15, 16, 0.72);
+  }
+
+  body.touch-mode .combat-player-hud {
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(138px, 24vw, 204px);
+    z-index: 12;
+  }
+}
+
+/* Small-screen HUD & Modal polish */
+@media (max-width: 768px), (max-height: 500px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+
+  .modal-box {
+    width: 96%;
+    max-height: 92%;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .tavern-hud-strip {
+    right: 8px;
+    top: 38px;
+  }
+
+  .top-right-tools {
+    gap: 4px;
+    top: 5px;
+    right: 5px;
+  }
+
+  .btn-icon {
+    font-size: 9px;
+    padding: 0.28em 0.48em;
+  }
+}
+
+@media (max-width: 640px) {
+  .bestiary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .map-hud-top {
+    max-width: 95%;
+    top: 34px;
+    gap: 4px;
+  }
+
+  .town-card {
+    max-width: 68%;
+    padding: 5px 8px;
+  }
+
+  .mc-deck-combat {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .mc-skill-row {
+    grid-template-columns: repeat(2, minmax(64px, 78px));
+    gap: 5px;
+  }
+
+  .mc-primary-cluster {
+    gap: 6px;
+  }
 }

@@ -18,6 +18,7 @@ export class InteriorScene {
     this.callbacks = callbacks;
     this.time = 0;
     this.keys = new Set();
+    this.virtualMove = { x: 0, y: 0 };
     this.moveTarget = null;
     this.hoveredId = null;
     this.nearestId = null;
@@ -32,6 +33,7 @@ export class InteriorScene {
     this.def = interiorDef;
     this.time = 0;
     this.keys.clear();
+    this.virtualMove = { x: 0, y: 0 };
     this.moveTarget = null;
     this.hoveredId = null;
     this.nearestId = null;
@@ -63,8 +65,25 @@ export class InteriorScene {
     this.modalOpen = Boolean(open);
     if (this.modalOpen) {
       this.keys.clear();
+      this.virtualMove = { x: 0, y: 0 };
       this.moveTarget = null;
     }
+  }
+
+  setVirtualMove(x, y) {
+    this.virtualMove.x = Number(x) || 0;
+    this.virtualMove.y = Number(y) || 0;
+  }
+
+  getNearestInteractable() {
+    if (!this.nearestId) return null;
+    return this.interactables.find((x) => x.id === this.nearestId) || null;
+  }
+
+  triggerNearestInteract() {
+    if (this.modalOpen) return;
+    const it = this.getNearestInteractable();
+    if (it) this.callbacks.onInteract?.(it);
   }
 
   onKeyDown(code) {
@@ -124,6 +143,10 @@ export class InteriorScene {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dx += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) dy -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) dy += 1;
+    if (dx === 0 && dy === 0 && (this.virtualMove.x !== 0 || this.virtualMove.y !== 0)) {
+      dx = this.virtualMove.x;
+      dy = this.virtualMove.y;
+    }
 
     const speed = 3.4;
     if (dx !== 0 || dy !== 0) {

@@ -15,6 +15,9 @@ import { QUESTS, RELIC_LIST } from '../src/data/quests.js';
 import { GoreSystem, isInsideArena } from '../src/graphics/gore.js';
 import { ARENAS, getArenaForTown } from '../src/data/arenas.js';
 import { TOWN_HISTORY, BOSS_HISTORY, TRAVEL_MODES, TRAVEL_EVENTS } from '../src/data/history.js';
+import { computeStickVector } from '../src/engine/mobile.js';
+import { CombatScene } from '../src/scenes/combatScene.js';
+import { AleMiniGame } from '../src/scenes/aleMiniGame.js';
 import {
   createDefaultMeta,
   createInitialRunState,
@@ -398,4 +401,53 @@ test('bonfire stat leveling, kindling, and dynamic boss scaling work accurately'
   assert.ok(s2.maxHp > s0.maxHp);
   assert.ok(s2.maxPoise > s0.maxPoise);
   assert.ok(s2.dmgMult > s0.dmgMult);
+});
+
+test('computeStickVector handles deadzone, unit-circle clamping, and axis direction', () => {
+  const dead = computeStickVector(3, 4, 50, 0.14);
+  assert.equal(dead.x, 0);
+  assert.equal(dead.y, 0);
+  assert.equal(dead.clampedDx, 0);
+  assert.equal(dead.clampedDy, 0);
+
+  const right = computeStickVector(100, 0, 50, 0.14);
+  assert.ok(Math.abs(right.x - 1) < 1e-6);
+  assert.ok(Math.abs(right.y) < 1e-6);
+  assert.ok(Math.abs(right.clampedDx - 50) < 1e-6);
+
+  const diag = computeStickVector(100, 100, 50, 0.14);
+  assert.ok(Math.abs(Math.hypot(diag.x, diag.y) - 1) < 1e-6);
+  assert.ok(Math.abs(Math.hypot(diag.clampedDx, diag.clampedDy) - 50) < 1e-6);
+  assert.ok(diag.x > 0 && diag.y > 0);
+});
+
+test('CombatScene virtual thumbstick produces aligned movement input', () => {
+  const scene = new CombatScene(null, { play() {} }, {});
+  scene.resetInternal();
+  scene.setVirtualMove(1, 0);
+  const v = scene.getMoveInput();
+  const expected = screenDirToWorld(1, 0);
+  assert.ok(Math.abs(v.x - expected.x) < 1e-6);
+  assert.ok(Math.abs(v.y - expected.y) < 1e-6);
+
+  scene.setVirtualMove(0, 0);
+  const idle = scene.getMoveInput();
+  assert.equal(idle.x, 0);
+  assert.equal(idle.y, 0);
+});
+
+test('AleMiniGame touch steer and hold-to-drink update state accurately', () => {
+  const game = new AleMiniGame({});
+  game.enter({}, { id: 'canterbury' });
+  const initialAle = game.aleLeft;
+  game.setTouchSteer(1);
+  game.setTouchDrinking(true);
+  for (let i = 0; i < 30; i++) game.update(1 / 60);
+  assert.ok(game.aleLeft < initialAle, 'holding touch drink should drain ale');
+  assert.ok(game.angle > 0, 'positive touch steer should tilt right');
+
+  game.setTouchDrinking(false);
+  const pausedAle = game.aleLeft;
+  game.update(1 / 60);
+  assert.equal(game.aleLeft, pausedAle, 'releasing touch drink should stop draining ale');
 });

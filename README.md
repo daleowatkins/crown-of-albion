@@ -34,6 +34,14 @@ A dark medieval English folklore roguelike/soulslike built with zero-build HTML5
 - Balance the tankard with `A` / `D`, Left / Right Arrow keys, or horizontal mouse movement.
 - Hold `Space`, `W`, Up Arrow, or Mouse Button to drink.
 
+### Mobile & Touch Controls
+- Automatically activates on touch devices (or toggle manually via the **Touch** button in the top-right corner).
+- **Portrait mode:** places the game screen at the top with a dedicated handheld control deck underneath so thumbs never cover the arena.
+- **Landscape mode:** floats translucent controls along the bottom corners with the player health/stamina HUD centered between them.
+- **Combat:** multi-touch virtual thumbstick (left) + **ATK**, **HVY**, **DODGE**, and **Mead / Tonic / Charge / Rally** buttons (right).
+- **Town & Interiors:** virtual thumbstick + contextual **Interact** button that highlights when near doors, traders, bonfires, or loot.
+- **Ale Mini-Game:** **LEFT / RIGHT** balance buttons + **HOLD TO DRINK** button.
+
 ## Local Development & Tests
 
 Requires Node.js (uses built-in `http` and `node:test` — no external dependencies or build step).

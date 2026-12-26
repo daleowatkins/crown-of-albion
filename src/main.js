@@ -52,6 +52,7 @@ import {
   kindleBonfire
 } from './engine/state.js';
 import { SoundEngine } from './engine/audio.js';
+import { MobileController, isTouchDevice } from './engine/mobile.js';
 import { createSpriteAtlas } from './graphics/sprites.js';
 import { TitleScene } from './scenes/titleScene.js';
 import { MapScene } from './scenes/mapScene.js';
@@ -115,6 +116,37 @@ const aleMiniGame = new AleMiniGame({
   onComplete: (result, kept) => handleAleComplete(result, kept)
 });
 
+const mobileControls = new MobileController(document.getElementById('mobile-controls'), {
+  onMove: (x, y) => {
+    if (mode === 'combat') combatScene.setVirtualMove(x, y);
+    else if (mode === 'town') townScene.setVirtualMove(x, y);
+    else if (mode === 'interior') interiorScene.setVirtualMove(x, y);
+    else if (mode === 'tavern') tavernScene.setVirtualMove(x, y);
+  },
+  onLightAttack: () => { audio.unlock(); combatScene.triggerMobileLight(); },
+  onHeavyAttack: () => { audio.unlock(); combatScene.triggerMobileHeavy(); },
+  onDodge: () => { audio.unlock(); combatScene.triggerMobileDodge(); },
+  onFlask: () => { audio.unlock(); combatScene.tryFlask(); },
+  onTonic: () => { audio.unlock(); combatScene.tryStaminaFlask(); },
+  onCharge: () => { audio.unlock(); combatScene.tryHorseCharge(); },
+  onRally: () => { audio.unlock(); combatScene.tryRally(); },
+  onInteract: () => {
+    audio.unlock();
+    if (mode === 'town') townScene.triggerNearestInteract();
+    else if (mode === 'interior') interiorScene.triggerNearestInteract();
+    else if (mode === 'tavern') tavernScene.triggerNearestInteract();
+  },
+  onAleSteer: (val) => { audio.unlock(); aleMiniGame.setTouchSteer(val); },
+  onAleDrink: (flag) => { audio.unlock(); aleMiniGame.setTouchDrinking(flag); }
+});
+if (isTouchDevice()) {
+  mobileControls.setEnabled(true);
+}
+window.addEventListener('touchstart', () => {
+  audio.unlock();
+  if (!mobileControls.enabled) mobileControls.setEnabled(true);
+}, { once: true, passive: true });
+
 function isModalOpen() {
   return !modalLayer.classList.contains('hidden');
 }
@@ -163,10 +195,13 @@ function topRightToolsHtml() {
   const activeCount = (run.quests || []).filter((q) => q.status === 'active').length;
   const readyCount = getReadyQuestCount();
   const qBadge = readyCount > 0 ? `Quests (${readyCount}!)` : `Quests (${activeCount})`;
+  const canFs = Boolean(document.documentElement?.requestFullscreen);
   return `
     <div class="top-right-tools">
       <button class="btn btn-icon ${readyCount > 0 ? 'btn-gold' : ''}" id="btn-quests" title="Quest Journal & Relics (Tab)">${qBadge}</button>
       <button class="btn btn-icon" id="btn-bestiary" title="Folklore Chronicle">Chronicle</button>
+      <button class="btn btn-icon ${mobileControls.enabled ? 'btn-gold' : ''}" id="btn-touch-toggle" title="Toggle Touch Controls">Touch</button>
+      ${canFs ? '<button class="btn btn-icon" id="btn-fullscreen" title="Toggle Fullscreen">Full</button>' : ''}
       <button class="btn btn-icon" id="btn-mute" title="Toggle Sound (M)">${audio.muted ? 'Sound: Off' : 'Sound: On'}</button>
     </div>
   `;
@@ -183,6 +218,22 @@ function bindTopRightTools() {
     audio.play('click');
     openBestiaryModal();
   });
+  document.getElementById('btn-touch-toggle')?.addEventListener('click', () => {
+    audio.unlock();
+    audio.play('click');
+    mobileControls.setEnabled(!mobileControls.enabled);
+    const btn = document.getElementById('btn-touch-toggle');
+    if (btn) btn.classList.toggle('btn-gold', mobileControls.enabled);
+  });
+  document.getElementById('btn-fullscreen')?.addEventListener('click', () => {
+    audio.unlock();
+    audio.play('click');
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
   document.getElementById('btn-mute')?.addEventListener('click', () => {
     audio.unlock();
     const muted = audio.toggleMute();
@@ -198,6 +249,7 @@ function switchMode(nextMode) {
   tavernOverlay.classList.add('hidden');
   closeModal();
   hudLayer.innerHTML = '';
+  mobileControls.setMode(mode);
 
   if (mode === 'title') {
     titleScene.enter();
@@ -1068,14 +1120,29 @@ function syncCombatHud() {
   const tonicTag = document.getElementById('ui-tonic-tag');
   const chargeTag = document.getElementById('ui-charge-tag');
   const rallyTag = document.getElementById('ui-rally-tag');
-  if (flaskTag) flaskTag.textContent = `${p.flasks}/${p.maxFlasks}`;
-  if (tonicTag) tonicTag.textContent = combatScene.secondWindTimer > 0 ? `WIND ${combatScene.secondWindTimer.toFixed(1)}s` : `${p.staminaFlasks}/${p.maxStaminaFlasks}`;
-  if (chargeTag) chargeTag.textContent = p.chargeCd > 0 ? `${p.chargeCd.toFixed(1)}s` : 'Ready';
-  if (rallyTag) {
-    rallyTag.textContent = combatScene.partyActiveTimer > 0
-      ? `ACTIVE ${combatScene.partyActiveTimer.toFixed(1)}s`
-      : (p.rallyCd > 0 ? `${p.rallyCd.toFixed(1)}s` : (combatScene.companions.length > 0 ? 'Summon 10s' : 'Warcry'));
-  }
+  const flaskText = `${p.flasks}/${p.maxFlasks}`;
+  const tonicText = combatScene.secondWindTimer > 0 ? `WIND ${combatScene.secondWindTimer.toFixed(1)}s` : `${p.staminaFlasks}/${p.maxStaminaFlasks}`;
+  const chargeText = p.chargeCd > 0 ? `${p.chargeCd.toFixed(1)}s` : 'Ready';
+  const rallyText = combatScene.partyActiveTimer > 0
+    ? `ACTIVE ${combatScene.partyActiveTimer.toFixed(1)}s`
+    : (p.rallyCd > 0 ? `${p.rallyCd.toFixed(1)}s` : (combatScene.companions.length > 0 ? 'Summon 10s' : 'Warcry'));
+  if (flaskTag) flaskTag.textContent = flaskText;
+  if (tonicTag) tonicTag.textContent = tonicText;
+  if (chargeTag) chargeTag.textContent = chargeText;
+  if (rallyTag) rallyTag.textContent = rallyText;
+
+  mobileControls.syncCombat({
+    flaskText,
+    flaskReady: p.flasks > 0 && p.flaskCd <= 0 && p.hp < p.maxHp,
+    tonicText,
+    tonicReady: p.staminaFlasks > 0 && p.staminaFlaskCd <= 0,
+    tonicActive: combatScene.secondWindTimer > 0,
+    chargeText,
+    chargeReady: p.chargeCd <= 0,
+    rallyText,
+    rallyReady: p.rallyCd <= 0,
+    rallyActive: combatScene.partyActiveTimer > 0
+  });
 
   const partyEl = document.getElementById('ui-party-list');
   if (partyEl) {
@@ -1141,7 +1208,15 @@ function renderCombatEndBanner(outcome) {
 }
 
 /* -------------------- SHARED MODALS -------------------- */
+function pauseForModal() {
+  mobileControls.resetInputs();
+  if (mode === 'tavern') tavernScene.setModalOpen(true);
+  if (mode === 'town') townScene.setModalOpen(true);
+  if (mode === 'interior') interiorScene.setModalOpen(true);
+}
+
 function showModalShell(title, innerHtml) {
+  pauseForModal();
   modalLayer.classList.remove('hidden');
   modalLayer.innerHTML = `
     <div class="modal-backdrop">
@@ -1270,7 +1345,7 @@ function openTravelModal(town) {
 }
 
 function openTownHistoryModal(town, isArrival = false) {
-  if (mode === 'town') townScene.setModalOpen(true);
+  pauseForModal();
   const hist = TOWN_HISTORY[town.id] || TOWN_HISTORY.canterbury;
   const lmHtml = hist.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
   modalLayer.classList.remove('hidden');
@@ -1297,7 +1372,7 @@ function openTownHistoryModal(town, isArrival = false) {
 }
 
 function openBossHistoryModal(town) {
-  if (mode === 'town') townScene.setModalOpen(true);
+  pauseForModal();
   const boss = getBossById(town.bossId);
   if (!boss) return;
   const bh = BOSS_HISTORY[boss.id] || {};
@@ -1327,7 +1402,7 @@ function openBossHistoryModal(town) {
 }
 
 function openQuestsModal() {
-  if (mode === 'tavern') tavernScene.setModalOpen(true);
+  pauseForModal();
   let html = `<div class="section-label">Active & Completed Questlines</div>`;
   if (!run.quests || run.quests.length === 0) {
     html += `<div class="shop-row"><div class="shop-row-desc">No quests taken yet. Speak with the hooded <strong>Stranger</strong> inside any local tavern!</div></div>`;
@@ -1383,7 +1458,7 @@ function openQuestsModal() {
 }
 
 function openBestiaryModal() {
-  if (mode === 'tavern') tavernScene.setModalOpen(true);
+  pauseForModal();
   const cards = BOSS_LIST.map((b) => {
     const unlocked = meta.bestiary.includes(b.id);
     const town = TOWN_MAP[b.townId];
@@ -1445,6 +1520,7 @@ function openRenownModal() {
 }
 
 function openRoadEventModal(ev, town, travelMode = null, onDone = null) {
+  pauseForModal();
   modalLayer.classList.remove('hidden');
   const visibleChoices = ev.choices.filter((ch) => !ch.onlyModes || (travelMode && ch.onlyModes.includes(travelMode.id)));
   const choices = visibleChoices.map((ch, idx) => {
@@ -1542,7 +1618,7 @@ window.addEventListener('keyup', (e) => {
   else if (mode === 'tavern') tavernScene.onKeyUp(e.code);
 });
 
-canvas.addEventListener('mousemove', (e) => {
+canvas.addEventListener('pointermove', (e) => {
   if (isModalOpen()) return;
   const { x, y } = getCanvasCoords(e);
   if (mode === 'map') mapScene.onMouseMove(x, y);
@@ -1553,23 +1629,43 @@ canvas.addEventListener('mousemove', (e) => {
   else if (mode === 'tavern') tavernScene.onMouseMove(x, y);
 });
 
-canvas.addEventListener('mousedown', (e) => {
+canvas.addEventListener('pointerdown', (e) => {
   if (isModalOpen()) return;
   audio.unlock();
+  if (mode === 'combat' && mobileControls.enabled && e.pointerType === 'touch') return;
   const { x, y } = getCanvasCoords(e);
-  if (mode === 'map') mapScene.onMouseDown(x, y, e.button);
-  else if (mode === 'ale_game') aleMiniGame.onMouseDown(e.button);
-  else if (mode === 'town') townScene.onMouseDown(x, y, e.button);
-  else if (mode === 'interior') interiorScene.onMouseDown(x, y, e.button);
-  else if (mode === 'combat') combatScene.onMouseDown(x, y, e.button, e.shiftKey);
-  else if (mode === 'tavern') tavernScene.onMouseDown(x, y, e.button);
+  const btn = e.button ?? 0;
+  if (mode === 'map') mapScene.onMouseDown(x, y, btn);
+  else if (mode === 'ale_game') aleMiniGame.onMouseDown(btn);
+  else if (mode === 'town') townScene.onMouseDown(x, y, btn);
+  else if (mode === 'interior') interiorScene.onMouseDown(x, y, btn);
+  else if (mode === 'combat') combatScene.onMouseDown(x, y, btn, e.shiftKey);
+  else if (mode === 'tavern') tavernScene.onMouseDown(x, y, btn);
 });
 
-window.addEventListener('mouseup', () => {
+window.addEventListener('pointerup', () => {
+  if (mode === 'ale_game') aleMiniGame.onMouseUp();
+});
+
+window.addEventListener('pointercancel', () => {
   if (mode === 'ale_game') aleMiniGame.onMouseUp();
 });
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function syncExploreInteractButton() {
+  if (!mobileControls.enabled) return;
+  if (mode === 'town') {
+    const it = townScene.getNearestInteractable();
+    mobileControls.syncInteract(it ? (it.label || it.sub || 'Interact') : '');
+  } else if (mode === 'interior') {
+    const it = interiorScene.getNearestInteractable();
+    mobileControls.syncInteract(it ? (it.label || 'Interact') : '');
+  } else if (mode === 'tavern') {
+    const it = tavernScene.getNearestInteractable();
+    mobileControls.syncInteract(it ? (it.name || 'Talk') : '');
+  }
+}
 
 let lastTs = performance.now();
 function frame(ts) {
@@ -1586,12 +1682,15 @@ function frame(ts) {
   } else if (mode === 'town') {
     townScene.update(dt);
     townScene.render(ctx);
+    syncExploreInteractButton();
   } else if (mode === 'interior') {
     interiorScene.update(dt);
     interiorScene.render(ctx);
+    syncExploreInteractButton();
   } else if (mode === 'tavern') {
     tavernScene.update(dt);
     tavernScene.render(ctx);
+    syncExploreInteractButton();
   } else if (mode === 'combat') {
     combatScene.update(dt);
     combatScene.render(ctx);
