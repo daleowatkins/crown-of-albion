@@ -1,0 +1,10 @@
+{
+  "name": "crown-of-albion",
+  "version": "1.0.0",
+  "description": "Medieval English folklore roguelike/soulslike in TheoTown-inspired isometric pixel art",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}
